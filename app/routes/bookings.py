@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from ..db import tx, fetch_one, fetch_all, audit
 from ..errors import HttpError
 from ..security import (require_auth, require_contact_verified, require_verified_identity, require_category)
-from ..services import matching, routing, booking_rules as br
+from ..services import matching, routing, booking_rules as br, fare as fare_calc, notifier
 from .offers import Route
 
 bp = Blueprint("bookings", __name__)
@@ -34,7 +34,7 @@ def _safe(v):
 
 EVAL_SQL = """
 WITH s AS (SELECT ST_SetSRID(ST_GeomFromGeoJSON(%(route)s),4326) AS g)
-SELECT o.id, o.provider_id, o.origin_name, o.destination_name, o.departure_at, o.window_minutes, o.fare_bdt,
+SELECT o.id, o.provider_id, o.origin_name, o.destination_name, o.departure_at, o.window_minutes, o.fare_bdt, o.base_fare_bdt,
        o.route_length_km, o.route_version, o.state, o.seats_available, rp.service_on, rp.rider_status,
        u.identity_status, u.suspended_until, split_part(u.full_name,' ',1) AS provider_first_name,
        ST_X(ST_StartPoint(o.route_geom)) AS start_lon, ST_Y(ST_StartPoint(o.route_geom)) AS start_lat,
@@ -80,12 +80,13 @@ def _evaluate(offer_id, route):
                      dec.road_distance_m, dec.visible, dec.reason))
     if not dec.visible:
         raise HttpError(409, "This offer no longer matches your route", "NO_MATCH")
-    return o, dec
+    fare = fare_calc.final_fare_from_meters(chk["m"], o["fare_bdt"], o["base_fare_bdt"])   # Week 6: student's own route
+    return o, dec, fare
 
-def _summary(o, dec):   # FR-027: provider summary, route, time, seat and FINAL fare before confirmation
+def _summary(o, dec, fare):   # FR-027: provider summary, route, time, seat and FINAL fare before confirmation
     return {"offerId": str(o["id"]), "provider": o["provider_first_name"], "origin": o["origin_name"],
             "destination": o["destination_name"], "departureAt": o["departure_at"].isoformat(),
-            "windowMinutes": o["window_minutes"], "seats": 1, "finalFareBdt": str(o["fare_bdt"]),
+            "windowMinutes": o["window_minutes"], "seats": 1, "finalFareBdt": str(fare),
             "currency": "BDT", "matchPercent": dec.match_bps / 100,
             "roadDistanceKm": round(dec.road_distance_m / 1000, 2), "paymentMethod": "bKash only",
             "seatHoldMinutes": br.HOLD_MINUTES}
@@ -95,8 +96,8 @@ def _summary(o, dec):   # FR-027: provider summary, route, time, seat and FINAL 
 def preview():
     """Step before confirmation: shows the summary, reserves nothing."""
     d = BookIn.model_validate(request.get_json(silent=True) or {})
-    o, dec = _evaluate(d.offer_id, d.route)
-    return jsonify(_summary(o, dec))
+    o, dec, fare = _evaluate(d.offer_id, d.route)
+    return jsonify(_summary(o, dec, fare))
 
 @bp.post("")
 @student_guard
@@ -106,21 +107,22 @@ def create_booking():
     key = request.headers.get("Idempotency-Key")
     if key is not None and not re.fullmatch(r"[A-Za-z0-9_\-]{8,100}", key):
         raise HttpError(400, "Idempotency-Key must be 8-100 letters, digits, _ or -")
-    o, dec = _evaluate(d.offer_id, d.route)
+    o, dec, fare = _evaluate(d.offer_id, d.route)
     geo = json.dumps(d.route.model_dump())
     try:
         with tx() as cur:
             br.release_expired_holds(cur)
-            b, created = br.reserve_seat(cur, d.offer_id, g.user["id"], geo, dec.match_bps, dec.road_distance_m, key)
+            b, created = br.reserve_seat(cur, d.offer_id, g.user["id"], geo, dec.match_bps, dec.road_distance_m, key, fare_bdt=fare)
             if created:
                 audit(cur, g.user["id"], "booking.create", "booking", b["id"])
+                notifier.notify(cur, o["provider_id"], "booking.created", origin=o["origin_name"], destination=o["destination_name"])
     except br.SeatUnavailable:
         raise HttpError(409, "The seat was just taken. Please search again.", "SEAT_TAKEN")
     except br.AlreadyBooked:
         raise HttpError(409, "You already have a booking on this offer", "ALREADY_BOOKED")
     except br.IdempotencyMismatch:
         raise HttpError(409, "Idempotency-Key was already used for a different offer", "IDEMPOTENCY_MISMATCH")
-    body = {"booking": _safe(dict(b)), "summary": _summary(o, dec), "nextStep": "Pay with bKash before the hold expires"}
+    body = {"booking": _safe(dict(b)), "summary": _summary(o, dec, fare), "nextStep": "Pay with bKash before the hold expires"}
     return jsonify(body), (201 if created else 200)
 
 _LIST_SQL = """

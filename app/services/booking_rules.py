@@ -34,7 +34,7 @@ def cancel_allowed(state, trip_started):
         return False, "NOT_CANCELLABLE"
     return True, None
 
-def reserve_seat(cur, offer_id, student_id, route_geojson, match_bps, road_distance_m, idem_key=None):
+def reserve_seat(cur, offer_id, student_id, route_geojson, match_bps, road_distance_m, idem_key=None, fare_bdt=None):
     """Returns (booking_row, created). created=False means an identical earlier request was replayed."""
     if idem_key:
         cur.execute("SELECT * FROM bookings WHERE student_id=%s AND idempotency_key=%s", (str(student_id), idem_key))
@@ -61,7 +61,7 @@ def reserve_seat(cur, offer_id, student_id, route_geojson, match_bps, road_dista
                    VALUES(%s,%s,'pending',%s,%s, now() + make_interval(mins => %s), %s,%s,%s,
                           ST_SetSRID(ST_GeomFromGeoJSON(%s),4326))
                    RETURNING id, offer_id, state, fare_bdt, hold_expires_at, created_at""",
-                (str(offer_id), str(student_id), got["fare_bdt"], got["route_version"], HOLD_MINUTES,
+                (str(offer_id), str(student_id), fare_bdt if fare_bdt is not None else got["fare_bdt"], got["route_version"], HOLD_MINUTES,
                  idem_key, match_bps, road_distance_m, route_geojson))
     return cur.fetchone(), True
 

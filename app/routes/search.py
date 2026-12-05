@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field, model_validator
 from ..db import tx, fetch_one
 from ..errors import HttpError
 from ..security import (require_auth, require_contact_verified, require_verified_identity, require_category)
-from ..services import matching, routing
+from ..services import matching, routing, fare
 from .offers import Route, provider_guard
 
 bp = Blueprint("rides", __name__)
@@ -39,7 +39,7 @@ class LocationIn(BaseModel):
 CANDIDATE_SQL = """
 WITH s AS (SELECT ST_SetSRID(ST_GeomFromGeoJSON(%(route)s),4326) AS g)
 SELECT o.id, o.provider_id, o.origin_name, o.destination_name, o.departure_at, o.window_minutes,
-       o.fare_bdt, o.route_length_km, o.route_version, split_part(u.full_name,' ',1) AS provider_first_name,
+       o.fare_bdt, o.base_fare_bdt, o.route_length_km, o.route_version, split_part(u.full_name,' ',1) AS provider_first_name,
        ST_X(ST_StartPoint(o.route_geom)) AS start_lon, ST_Y(ST_StartPoint(o.route_geom)) AS start_lat,
        ST_Length(o.route_geom::geography) AS provider_m,
        ST_Covers(ST_Buffer(o.route_geom::geography, %(tol)s)::geometry, s.g) AS covered,
@@ -91,11 +91,13 @@ def search():
                         (c["id"], g.user["id"], c["route_version"], dec.contained, dec.match_bps,
                          dec.road_distance_m, dec.visible, dec.reason))
             if dec.visible:
+                q = fare.quote(chk["m"], c["fare_bdt"], c["base_fare_bdt"])   # Week 6: fare for the student's own route
                 visible.append({
                     "offerId": str(c["id"]), "provider": c["provider_first_name"],   # first name only (privacy)
                     "origin": c["origin_name"], "destination": c["destination_name"],
                     "departureAt": c["departure_at"].isoformat(), "windowMinutes": c["window_minutes"],
-                    "fareBdt": str(c["fare_bdt"]), "routeKm": str(c["route_length_km"]),
+                    "fareBdt": str(q["final_fare"]), "baseFareBdt": str(q["base_fare"]), "ratePerKm": str(q["rate_per_km"]),
+                    "studentKm": str(q["student_km"]), "routeKm": str(c["route_length_km"]),
                     "matchPercent": dec.match_bps / 100, "roadDistanceKm": round(dec.road_distance_m / 1000, 2)})
     visible.sort(key=lambda x: (-x["matchPercent"], x["departureAt"]))
     return jsonify(count=len(visible[:d.limit]), offers=visible[:d.limit])
