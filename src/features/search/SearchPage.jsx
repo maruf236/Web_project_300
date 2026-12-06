@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Alert, Button, Card, TextField } from '../../shared/ui/index.js'
 import { friendlyError } from '../../shared/errors.js'
 import { formatBdt, formatDateTime } from '../../shared/format.js'
@@ -7,6 +8,8 @@ import { buildSearchBody, defaultWindow, validateSearch } from './searchForm.js'
 import { searchRides } from './searchApi.js'
 
 export default function SearchPage() {
+  const navigate = useNavigate()
+  const [searchedRoute, setSearchedRoute] = useState(null)   // the route the results belong to
   const [v, setV] = useState(defaultWindow())
   const [routeInfo, setRouteInfo] = useState({ route: null })
   const [errors, setErrors] = useState({})
@@ -21,7 +24,7 @@ export default function SearchPage() {
     setErrors(errs)
     if (Object.keys(errs).length) return
     setBusy(true)
-    try { setResults((await searchRides(buildSearchBody(v, routeInfo.route))).offers) }
+    try { const r = await searchRides(buildSearchBody(v, routeInfo.route)); setSearchedRoute(routeInfo.route); setResults(r.offers) }
     catch (e) { setFormError(friendlyError(e)) }
     finally { setBusy(false) }
   }
@@ -57,7 +60,7 @@ export default function SearchPage() {
                 </div>
                 <div className="text-right">
                   <p className="text-base font-semibold">{formatBdt(o.fareBdt)}</p>
-                  <Button disabled title="The booking screen arrives in Week 3" className="mt-1">Book (next step)</Button>
+                  <Button className="mt-1" onClick={() => navigate(`/book/${o.offerId}`, { state: { route: searchedRoute } })}>Book this ride</Button>
                 </div>
               </li>
             ))}
