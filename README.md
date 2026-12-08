@@ -38,3 +38,9 @@ Open `requests.http` in VS Code (REST Client) and click "Send Request" on each b
 Example: `psql -U postgres -d ridevai -f db/migrations/006_tamim_verification.sql`
 Background jobs (run with cron / Task Scheduler): `python -m app.jobs.dispatch_notifications`, `python -m app.jobs.reconcile_payments`, `python -m app.jobs.expire_verifications`
 Add `instance/` to `.gitignore` (uploaded documents are stored there).
+
+## Weeks 6-7 additions
+Run migration `db/migrations/009_sarwar_trips_cases.sql` after 008. More background jobs: `python -m app.jobs.review_stale_trips` (hourly), `python -m app.jobs.reactivation_notices` (daily).
+Make the first administrator by hand (then use the admin API to give other people roles):
+`UPDATE users SET staff_role='admin' WHERE email='you@yourdomain';`
+Checks that run without a database: `python -m unittest discover -s tests -v`. After adding any route run `python tests/rbac_scan.py --write` to refresh `docs/12_W7_RBAC_Matrix.md`.
