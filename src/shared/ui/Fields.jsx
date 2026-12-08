@@ -37,15 +37,6 @@ export function SelectField({ label, hint, error, required, options, ...rest }) 
   )
 }
 
-export function TextAreaField({ label, hint, error, required, rows = 4, ...rest }) {
-  const id = useId()
-  return (
-    <Wrap id={id} label={label} hint={hint} error={error} required={required}>
-      <textarea id={id} rows={rows} required={required} aria-invalid={!!error} aria-describedby={describe(id, hint, error)} className={`${base} ${ring(error)}`} {...rest} />
-    </Wrap>
-  )
-}
-
 export function Checkbox({ label, error, ...rest }) {
   const id = useId()
   return (
