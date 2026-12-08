@@ -43,5 +43,15 @@ def create_app():
     from .routes.offers import bp as offers_bp
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(offers_bp, url_prefix="/api/offers")
+    from .routes.search import bp as rides_bp   # Week 4 (Ali)
+    app.register_blueprint(rides_bp, url_prefix="/api/rides")
+    from .routes.bookings import bp as bookings_bp   # Week 5 (Ali)
+    app.register_blueprint(bookings_bp, url_prefix="/api/bookings")
+    from .routes.verification import bp as verification_bp   # Weeks 4-5 (Tamim)
+    app.register_blueprint(verification_bp, url_prefix="/api/verification")
+    from .routes.notifications import bp as notifications_bp   # Week 4 (Sarwar)
+    app.register_blueprint(notifications_bp, url_prefix="/api/notifications")
+    from .routes.payments import bp as payments_bp   # Week 5 (Sarwar)
+    app.register_blueprint(payments_bp, url_prefix="/api/payments")
     # Passenger search/booking (Week 4-5): @require_auth + @require_category("student") + @require_verified_identity
     return app
