@@ -1,31 +1,31 @@
-// A8: summary (provider, route, time, seat, FINAL fare) BEFORE confirming (FR-027), then book and go to payment.
+// A8 + A11: summary (provider, route, time, seat, FINAL fare) BEFORE confirming (FR-027), then book and go to payment.
+// Every failure shows its own screen (BookingProblem).
 import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Button, Card, FullPageSpinner } from '../../shared/ui/index.js'
 import { useApi } from '../../shared/hooks.js'
-import { friendlyError } from '../../shared/errors.js'
 import { formatBdt, formatDateTime } from '../../shared/format.js'
 import { createBooking, previewBooking } from './bookingsApi.js'
 import { newIdempotencyKey } from './bookingRules.js'
+import BookingProblem from './BookingProblem.jsx'
 
 export default function BookingPage() {
   const { offerId } = useParams()
   const { state } = useLocation()                 // { route } comes from the search screen
   const navigate = useNavigate()
-  const key = useRef(newIdempotencyKey())          // same key for every click on this page, so a double click books once
+  const key = useRef(newIdempotencyKey())          // same key for every click on this page, so a double click or a retry books once
   const route = state?.route
-  const { data: s, error, loading } = useApi(() => (route ? previewBooking(offerId, route) : Promise.resolve(null)), [offerId])
+  const { data: s, error, loading, reload } = useApi(() => (route ? previewBooking(offerId, route) : Promise.resolve(null)), [offerId])
   const [busy, setBusy] = useState(false)
   const [bookError, setBookError] = useState(null)
 
   if (!route) return <Navigate to="/search" replace />          // page opened directly or reloaded: search again
   if (loading) return <FullPageSpinner />
-  if (error) {
-    return <Card title="Booking"><Alert variant="error">{friendlyError(error)}</Alert><Link className="text-brand underline" to="/search">Back to search</Link></Card>
-  }
+  if (error) return <BookingProblem error={error} onRetry={reload} />
+  if (bookError) return <BookingProblem error={bookError} onRetry={() => setBookError(null)} />
 
   async function confirm() {
-    setBookError(null); setBusy(true)
+    setBusy(true)
     try { const r = await createBooking(offerId, route, key.current); navigate(`/pay/${r.booking.id}`, { replace: true }) }
     catch (e) { setBookError(e); setBusy(false) }
   }
@@ -43,13 +43,6 @@ export default function BookingPage() {
           <div className="flex justify-between border-t pt-2 text-base"><dt>Final fare</dt><dd className="font-semibold">{formatBdt(s.finalFareBdt)}</dd></div>
         </dl>
         <Alert variant="info">Payment is by {s.paymentMethod}. After you confirm, your seat is held for {s.seatHoldMinutes} minutes while you pay. If you do not pay in time the seat is released.</Alert>
-        {bookError && (
-          <Alert variant="error">
-            {friendlyError(bookError)}{' '}
-            {['SEAT_TAKEN', 'NO_MATCH', 'OFFER_UNAVAILABLE'].includes(bookError.code) && <Link className="underline" to="/search">Search again</Link>}
-            {bookError.code === 'ALREADY_BOOKED' && <Link className="underline" to="/bookings">See my bookings</Link>}
-          </Alert>
-        )}
         <div className="flex gap-2">
           <Button onClick={confirm} loading={busy}>Confirm and pay with bKash</Button>
           <Link to="/search"><Button variant="secondary">Back</Button></Link>
