@@ -23,6 +23,15 @@ EVENTS = {
     "booking.cancelled": ("Booking cancelled", "{text}", ("in_app",)),     # written by booking_rules.cancel_booking
     "payment.confirmed": ("Payment received", "We received BDT {amount} for {origin} to {destination}.", ("in_app", "sms", "email")),
     "payment.failed": ("Payment failed", "Your payment of BDT {amount} for {origin} to {destination} did not complete.", ("in_app", "email")),
+    "trip.started": ("Ride started", "Your ride {origin} to {destination} has started.", ("in_app",)),
+    "trip.completed": ("Ride completed", "Your ride {origin} to {destination} is complete.", ("in_app", "email")),
+    "trip.review_required": ("Trip needs a review", "The end of your ride {origin} to {destination} was not confirmed. A reviewer will check it.", ("in_app", "email")),
+    "complaint.decided": ("Complaint decided", "Your complaint was {status}. {outcome}", ("in_app", "email")),
+    "noshow.reported": ("No-show report", "A no-show was reported for your booking {origin} to {destination}. Please respond in the app.", ("in_app", "email")),
+    "noshow.decided": ("No-show decision", "The no-show report for {origin} to {destination} was {status}. {note}", ("in_app", "email")),
+    "account.suspended": ("Account suspended", "Your account is suspended until {until}. Reason: {reason}", ("in_app", "email", "sms")),
+    "account.reactivated": ("Account reactivated", "Your account is active again.", ("in_app", "email")),
+    "payment.refunded": ("Payment refunded", "BDT {amount} for {origin} to {destination} was refunded.", ("in_app", "email")),
     "payment.refund_pending": ("Refund pending", "We received BDT {amount} but the booking for {origin} to {destination} is no longer active. A refund will be arranged.", ("in_app", "email")),
 }
 
