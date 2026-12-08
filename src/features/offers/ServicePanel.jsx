@@ -2,12 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Card } from '../../shared/ui/index.js'
 import { friendlyError } from '../../shared/errors.js'
+import { useAuth } from '../../shared/auth/AuthContext.jsx'
+import { initialService, serviceLabel } from './serviceState.js'
 import { currentPosition, setService, shareLocation } from './offersApi.js'
 
 const EVERY_MS = 60000
 
 export default function ServicePanel() {
-  const [on, setOn] = useState(null) // null = unknown: the backend has no "read" endpoint yet, so it is only known after you set it here
+  const { user, refreshUser } = useAuth()
+  const [on, setOn] = useState(initialService(user))   // from /api/auth/me; null until the rider is approved
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
   const [keep, setKeep] = useState(false)
@@ -15,7 +18,7 @@ export default function ServicePanel() {
 
   async function toggle(next) {
     setBusy(true); setMsg(null)
-    try { const r = await setService(next); setOn(r.serviceOn); if (!r.serviceOn) setKeep(false) }
+    try { const r = await setService(next); setOn(r.serviceOn); if (!r.serviceOn) setKeep(false); refreshUser().catch(() => {}) }
     catch (e) { setMsg({ v: 'error', t: friendlyError(e) }) }
     finally { setBusy(false) }
   }
@@ -37,7 +40,7 @@ export default function ServicePanel() {
 
   return (
     <Card title="Service ON/OFF">
-      <p className="mb-2 text-sm">Status: <strong>{on === null ? 'not set in this session' : on ? 'ON (students can find your offers)' : 'OFF (your offers are hidden)'}</strong></p>
+      <p className="mb-2 text-sm">Status: <strong>{serviceLabel(on)}</strong></p>
       <div className="mb-3 flex flex-wrap gap-2">
         <Button onClick={() => toggle(true)} loading={busy} disabled={on === true}>Turn Service ON</Button>
         <Button variant="secondary" onClick={() => toggle(false)} loading={busy} disabled={on === false}>Turn Service OFF</Button>
