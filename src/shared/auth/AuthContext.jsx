@@ -13,15 +13,14 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(read)
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(!!read())
-  const [suspended, setSuspended] = useState(false)
   const tokenRef = useRef(token)
   tokenRef.current = token
 
   const logout = useCallback(() => { write(null); setToken(null); setUser(null) }, [])
-  const login = useCallback((t, u) => { write(t); tokenRef.current = t; setToken(t); setUser(u); setSuspended(false) }, [])
+  const login = useCallback((t, u) => { write(t); tokenRef.current = t; setToken(t); setUser(u) }, [])
   const refreshUser = useCallback(async () => { const u = await api('/api/auth/me'); setUser(u); return u }, [])
 
-  useEffect(() => { configureApi({ getToken: () => tokenRef.current, onUnauthorized: logout, onSuspended: () => { setSuspended(true); logout() } }) }, [logout])
+  useEffect(() => { configureApi({ getToken: () => tokenRef.current, onUnauthorized: logout }) }, [logout])
 
   useEffect(() => {
     let alive = true
@@ -31,6 +30,6 @@ export function AuthProvider({ children }) {
     return () => { alive = false }
   }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const value = useMemo(() => ({ token, user, loading, suspended, login, logout, refreshUser }), [token, user, loading, suspended, login, logout, refreshUser])
+  const value = useMemo(() => ({ token, user, loading, login, logout, refreshUser }), [token, user, loading, login, logout, refreshUser])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
