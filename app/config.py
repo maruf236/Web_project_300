@@ -14,4 +14,4 @@ class Config:
     CORS_ORIGIN = os.getenv("CORS_ORIGIN", "http://localhost:5173")
     STUDENT_DOMAINS = tuple(os.getenv("STUDENT_EMAIL_DOMAINS", ".ac.bd,.edu.bd").split(","))
     BASE_RATE_BDT_PER_KM = 10  # FR-030
-    MAX_CONTENT_LENGTH = 1 * 1024 * 1024
+    MAX_CONTENT_LENGTH = 8 * 1024 * 1024   # document uploads (5 MB file limit is checked in file_store)

@@ -2,6 +2,7 @@ import logging
 from flask import jsonify
 from pydantic import ValidationError
 import psycopg2.errors as pgerr
+from werkzeug.exceptions import HTTPException
 
 log = logging.getLogger("ridevai")
 
@@ -34,5 +35,7 @@ def register_error_handlers(app):
 
     @app.errorhandler(Exception)
     def _500(e):
+        if isinstance(e, HTTPException):          # 405, 413 ... keep their real status instead of a fake 500
+            return jsonify(error=e.description), e.code
         log.exception("unhandled: %s", e)
         return jsonify(error="Internal server error"), 500

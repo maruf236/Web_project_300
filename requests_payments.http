@@ -1,0 +1,40 @@
+### Needs migrations 007 and 008, BKASH_MODE=mock in .env, a student with a pending booking (see requests_week5.http).
+@host = http://localhost:4000
+@bookingId = PASTE_BOOKING_ID
+
+### Student login
+# @name student
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@metrouni.edu.bd", "password": "StrongPass123" }
+
+### 1. Start payment (copy bkashURL from the reply)
+# @name pay
+POST {{host}}/api/payments/bkash/create
+Authorization: Bearer {{student.response.body.token}}
+Content-Type: application/json
+
+{ "booking_id": "{{bookingId}}" }
+
+### 2. Open the bkashURL in a browser. In mock mode it goes straight to the callback and then to the frontend result page.
+### Calling the callback twice must still give ONE payment (AT-11): open the same bkashURL again.
+
+### 3. Payment status
+GET {{host}}/api/payments/status?booking_id={{bookingId}}
+Authorization: Bearer {{student.response.body.token}}
+
+### 4. Payment history
+GET {{host}}/api/payments/mine
+Authorization: Bearer {{student.response.body.token}}
+
+### 5. My notifications
+GET {{host}}/api/notifications
+Authorization: Bearer {{student.response.body.token}}
+
+### 6. Mark all as read
+POST {{host}}/api/notifications/read
+Authorization: Bearer {{student.response.body.token}}
+Content-Type: application/json
+
+{}
