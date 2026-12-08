@@ -10,5 +10,7 @@ npm test                    -> unit tests (no browser needed)
 ```
 Start the Flask backend too (`python run.py`, port 4000). Vite forwards `/api` to it.
 
-Pages in Week 1: `/` Home, `/register`, `/verify-email`, `/login`, `/verify-phone`, `/recover`, `/map-demo`.
+Pages (Weeks 1-2): `/` Home, `/register`, `/verify-email`, `/login`, `/verify-phone`, `/recover`, `/dashboard`, `/profile`, `/verification`,
+`/offers`, `/offers/new`, `/search`, `/pay/:bookingId`, `/payment/result`, `/payments`, `/map-demo`.
+Try the payment screens before the bKash backend exists: set `VITE_USE_MOCKS=true` in `.env`.
 See `FRONTEND_OWNERSHIP.md` and `docs/`.

@@ -1,6 +1,0 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-/* Visible keyboard focus everywhere (WCAG 2.1 AA) */
-:focus-visible { outline: 3px solid #2A7F8E; outline-offset: 2px; }

@@ -4,11 +4,12 @@ import { Routes, Route } from 'react-router-dom'
 import AppLayout from './shared/layout/AppLayout.jsx'
 import Home from './shared/pages/Home.jsx'
 import { NotFound, Forbidden } from './shared/pages/ErrorPages.jsx'
-import { authRoutes, authNav } from './features/auth/routes.jsx'   // Tamim
-import { mapRoutes, mapNav } from './features/map/routes.jsx'      // Ali
+import { authRoutes, authNav } from './features/auth/routes.jsx'            // Tamim (auth, dashboard, profile, verification)
+import { mapRoutes, mapNav } from './features/map/routes.jsx'               // Ali (map, offers, search)
+import { paymentRoutes, paymentNav } from './features/payments/routes.jsx'  // Sarwar
 
-const routes = [...authRoutes, ...mapRoutes]
-const nav = [...authNav, ...mapNav]
+const routes = [...authRoutes, ...mapRoutes, ...paymentRoutes]
+const nav = [...authNav, ...mapNav, ...paymentNav]
 
 export default function App() {
   return (
