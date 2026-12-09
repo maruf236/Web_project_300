@@ -5,7 +5,7 @@ import pathlib, re, sys, unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import rbac_scan as rs
 
-SRC = rs.ROOT / "frontend" / "src"
+SRC = rs.ROOT / "src"
 # frontend calls whose backend endpoint is not built yet (planned, not a mistake)
 KNOWN_MISSING = {("POST", "/api/auth/recover"): "password recovery has no backend yet",
                  ("PATCH", "/api/profile"): "profile editing has no backend yet"}

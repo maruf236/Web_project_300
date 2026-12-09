@@ -1,4 +1,4 @@
-import hashlib, logging, re, secrets
+import hashlib, logging, os, re, secrets
 import bcrypt
 from flask import Blueprint, request, jsonify, g
 from pydantic import BaseModel, EmailStr, Field, field_validator
@@ -15,9 +15,14 @@ _DUMMY = bcrypt.hashpw(b"x", bcrypt.gensalt(12))
 
 def sha(s): return hashlib.sha256(s.encode()).hexdigest()
 def norm_phone(p): return "+88" + re.sub(r"^(\+?88)", "", p)
-# Stubs: replace with real email/SMS provider (Week 4 notifications)
-def send_email(to, subject, body): log.info("email(stub) to=%s subject=%s body=%s", to, subject, body)
-def send_sms(to, body): log.info("sms(stub) to=%s body=%s", to, body)
+# Email uses SMTP when NOTIFY_MODE=smtp (see .env.example), otherwise it is only logged.
+# SMS has no approved provider yet (FR-043): OTP codes are only logged until send_sms is replaced.
+from ..services.notifier import send_email as _smtp_email, send_sms
+def send_email(to, subject, body):
+    try:
+        _smtp_email(to, subject, body)
+    except Exception:   # the account is already saved; a mail failure must not turn into a 500
+        log.exception("could not send email to %s", to)
 
 class RegisterIn(BaseModel):
     category: Literal["student", "professional"]
@@ -66,7 +71,9 @@ def register():
         cur.execute("INSERT INTO email_tokens(token_hash,user_id,expires_at) VALUES(%s,%s,now()+interval '24 hours')",
                     (sha(token), uid))
         audit(cur, uid, "user.register", "user", uid)
-    send_email(email, "Verify your RIDEVAI email", f"Token: {token}")
+    front = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+    send_email(email, "Verify your RIDEVAI email",
+               f"Open this link to verify your email:\n{front}/verify-email?token={token}\n\nOr paste this code on the verify page: {token}")
     return jsonify(id=str(uid), message="Registered. Verify email and phone OTP."), 201
 
 @bp.post("/verify-email")

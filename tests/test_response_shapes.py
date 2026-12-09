@@ -5,7 +5,7 @@ import ast, pathlib, re, sys, unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import rbac_scan as rs
 
-FE = rs.ROOT / "frontend" / "src" / "features"
+FE = rs.ROOT / "src" / "features"
 
 def backend_keys(rel, func):
     """String keys of the first dict literal inside a function (what the API returns)."""

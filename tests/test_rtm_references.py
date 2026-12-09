@@ -19,10 +19,9 @@ class RtmTests(unittest.TestCase):
     def test_every_file_named_in_the_matrix_exists(self):
         files = set(FILE_REF.findall(RTM))
         self.assertGreater(len(files), 40)
-        self.assertEqual([f for f in sorted(files) if not (ROOT / f).exists() and not f.startswith("frontend/") ] , [])
-        frontend = [f for f in files if f.startswith("frontend/")]
-        if (ROOT / "frontend").is_dir():
-            self.assertEqual([f for f in sorted(frontend) if not (ROOT / f).exists()], [])
+        # the React app lives in src/ (older docs wrote it as frontend/src/)
+        fix = lambda f: f.replace("frontend/src/", "src/", 1) if f.startswith("frontend/src/") else f
+        self.assertEqual([f for f in sorted(files) if not (ROOT / fix(f)).exists()], [])
 
     def test_all_eighteen_acceptance_tests_are_listed(self):
         for n in range(1, 19):
