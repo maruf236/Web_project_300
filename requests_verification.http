@@ -1,0 +1,65 @@
+### Needs migrations 006 and 007. Make 2 accounts: a student and an officer (set the officer's staff_role in SQL, see docs/09).
+@host = http://localhost:4000
+
+### Student login
+# @name student
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "student@metrouni.edu.bd", "password": "StrongPass123" }
+
+### My verification status
+GET {{host}}/api/verification/status
+Authorization: Bearer {{student.response.body.token}}
+
+### Upload NID (choose a real PDF/JPEG/PNG file in the box below the request in your REST client)
+POST {{host}}/api/verification/documents
+Authorization: Bearer {{student.response.body.token}}
+Content-Type: multipart/form-data; boundary=X
+
+--X
+Content-Disposition: form-data; name="doc_type"
+
+nid
+--X
+Content-Disposition: form-data; name="file"; filename="nid.pdf"
+Content-Type: application/pdf
+
+< ./sample.pdf
+--X--
+
+### Register my motorcycle
+PUT {{host}}/api/verification/vehicle
+Authorization: Bearer {{student.response.body.token}}
+Content-Type: application/json
+
+{ "reg_no": "DHAKA METRO HA 12-3456", "model": "Honda CB125" }
+
+### Officer login
+# @name officer
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "officer@metrouni.edu.bd", "password": "StrongPass123" }
+
+### Officer: queue
+GET {{host}}/api/verification/queue
+Authorization: Bearer {{officer.response.body.token}}
+
+### Officer: claim (paste a document id from the queue)
+POST {{host}}/api/verification/documents/PASTE_ID/claim
+Authorization: Bearer {{officer.response.body.token}}
+
+### Officer: approve
+POST {{host}}/api/verification/documents/PASTE_ID/review
+Authorization: Bearer {{officer.response.body.token}}
+Content-Type: application/json
+
+{ "decision": "verified" }
+
+### Officer: reject (reason required)
+POST {{host}}/api/verification/documents/PASTE_ID/review
+Authorization: Bearer {{officer.response.body.token}}
+Content-Type: application/json
+
+{ "decision": "rejected", "reason": "The photo is blurry" }
