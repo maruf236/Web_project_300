@@ -140,4 +140,8 @@ def otp_verify():
 @bp.get("/me")
 @require_auth
 def me():
-    return jsonify(public_user(g.user))
+    rp = fetch_one("SELECT rider_status, service_on FROM rider_profiles WHERE user_id=%s", (g.user["id"],))
+    out = public_user(g.user)
+    out["riderStatus"] = rp["rider_status"] if rp else "not_started"      # lets the screens show Service ON/OFF without guessing
+    out["serviceOn"] = bool(rp and rp["service_on"])
+    return jsonify(out)

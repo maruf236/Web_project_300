@@ -55,7 +55,7 @@ export default function DashboardPage() {
           render={(b) => <li key={b.id}><strong>{b.origin_name} to {b.destination_name}</strong><br />{formatDateTime(b.departure_at)} | {titleCase(b.state)} | {formatBdt(b.fare_bdt)}</li>} />
         <ListCard title="My offers" loader={() => get('/api/offers/mine')} empty="You have not published any offers." link={{ to: '/offers', label: 'See all offers' }}
           render={(o) => <li key={o.id}><strong>{o.origin_name} to {o.destination_name}</strong><br />{formatDateTime(o.departure_at)} | {titleCase(o.state)} | {formatBdt(o.fare_bdt)}</li>} />
-        <Card title="Trips and complaints"><p className="text-sm"><Link className="text-brand underline" to="/trips">Trip history</Link> | <Link className="text-brand underline" to="/complaints">Complaints</Link></p><p className="mt-2 text-xs text-slate-600">The notification centre arrives in Week 4.</p></Card>
+        <Card title="Trips and complaints"><p className="text-sm"><Link className="text-brand underline" to="/trips">Trip history</Link> | <Link className="text-brand underline" to="/complaints">Complaints</Link></p><p className="mt-2 text-sm"><Link className="text-brand underline" to="/notifications">Notifications</Link></p></Card>
       </div>
     </div>
   )

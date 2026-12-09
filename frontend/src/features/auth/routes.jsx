@@ -10,6 +10,7 @@ import RecoveryPage from './RecoveryPage.jsx'
 import { dashboardRoutes, dashboardNav } from '../dashboard/routes.jsx'
 import { profileRoutes, profileNav } from '../profile/routes.jsx'
 import { verificationRoutes, verificationNav } from '../verification/routes.jsx'
+import { notificationRoutes, notificationNav } from '../notifications/routes.jsx'
 
 export const authRoutes = [
   { path: '/register', element: <GuestOnly><RegisterPage /></GuestOnly> },
@@ -17,11 +18,11 @@ export const authRoutes = [
   { path: '/verify-email', element: <VerifyEmailPage /> },
   { path: '/verify-phone', element: <RequireAuth><VerifyPhonePage /></RequireAuth> },
   { path: '/recover', element: <GuestOnly><RecoveryPage /></GuestOnly> },
-  ...dashboardRoutes, ...profileRoutes, ...verificationRoutes,
+  ...dashboardRoutes, ...profileRoutes, ...verificationRoutes, ...notificationRoutes,
 ]
 
 export const authNav = [
   { to: '/login', label: 'Log in', visible: (u) => !u },
   { to: '/register', label: 'Register', visible: (u) => !u },
-  ...dashboardNav, ...verificationNav, ...profileNav,
+  ...dashboardNav, ...notificationNav, ...verificationNav, ...profileNav,
 ]
